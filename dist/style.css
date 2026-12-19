@@ -283,3 +283,409 @@
                 padding: 8px;
             }
         }
+
+        /* ---- BGP page: live links + RIS updates ---- */
+        .table-scroll {
+            overflow-x: auto;
+        }
+
+        .num {
+            text-align: right;
+            white-space: nowrap;
+        }
+
+        .muted {
+            color: #7f8c8d;
+            font-size: 0.85em;
+        }
+
+        .bgp-status {
+            padding: 12px 15px;
+            border-radius: 6px;
+            background: #f8f9fa;
+            border-left: 4px solid #7f8c8d;
+            margin-bottom: 15px;
+        }
+
+        .bgp-status.good { border-left-color: #27ae60; }
+        .bgp-status.warn { border-left-color: #f39c12; }
+        .bgp-status.bad { border-left-color: #e74c3c; }
+
+        body.dark-mode .bgp-status {
+            background: #1a1a1a;
+        }
+
+        .bgp-map {
+            background: #f8f9fa;
+            border-radius: 6px;
+            padding: 10px;
+            min-height: 200px;
+        }
+
+        body.dark-mode .bgp-map {
+            background: #1a1a1a;
+        }
+
+        .bgp-map svg {
+            display: block;
+        }
+
+        .bgp-map .node rect {
+            fill: white;
+            stroke: #7f8c8d;
+            stroke-width: 1.5;
+        }
+
+        .bgp-map .node.role-border rect {
+            stroke: #ff3505;
+            stroke-width: 2.5;
+        }
+
+        .bgp-map .node.role-site rect {
+            stroke: #2c3e50;
+        }
+
+        body.dark-mode .bgp-map .node rect {
+            fill: #2d2d2d;
+        }
+
+        body.dark-mode .bgp-map .node.role-site rect {
+            stroke: #b0b0b0;
+        }
+
+        .bgp-map .node .name {
+            font-weight: 600;
+            font-size: 14px;
+            fill: #2c3e50;
+        }
+
+        .bgp-map .node .sub {
+            font-size: 11px;
+            fill: #7f8c8d;
+        }
+
+        body.dark-mode .bgp-map .node .name {
+            fill: #e0e0e0;
+        }
+
+        .bgp-map .hit {
+            stroke: transparent;
+            stroke-width: 16;
+        }
+
+        .bgp-map .lane {
+            stroke-linecap: round;
+            opacity: 0.85;
+        }
+
+        .bgp-map .lane.moving {
+            stroke-dasharray: 8 6;
+            animation: bgp-flow linear infinite;
+        }
+
+        @keyframes bgp-flow {
+            to { stroke-dashoffset: -28; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .bgp-map .lane.moving { animation: none; }
+        }
+
+        .bgp-map .st-up .lane { stroke: #27ae60; }
+        .bgp-map .st-pending .lane { stroke: #95a5a6; stroke-dasharray: 3 5; }
+        .bgp-map .st-down .lane { stroke: #e74c3c; }
+
+        .bgp-map .edge { cursor: default; outline: none; }
+        .bgp-map .edge.hl .lane,
+        .bgp-map .edge:focus .lane { opacity: 1; filter: drop-shadow(0 0 3px rgba(255, 53, 5, 0.6)); }
+
+        .bgp-map .lbl rect {
+            fill: white;
+            stroke: #ecf0f1;
+        }
+
+        .bgp-map .lbl text {
+            font-size: 11px;
+            fill: #555;
+            font-variant-numeric: tabular-nums;
+        }
+
+        body.dark-mode .bgp-map .lbl rect {
+            fill: #2d2d2d;
+            stroke: #444;
+        }
+
+        body.dark-mode .bgp-map .lbl text {
+            fill: #b0b0b0;
+        }
+
+        .bgp-legend,
+        .ris-legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px 18px;
+            margin: 10px 0 0;
+            font-size: 0.85em;
+            color: #7f8c8d;
+        }
+
+        .sw {
+            display: inline-block;
+            width: 18px;
+            height: 4px;
+            border-radius: 2px;
+            vertical-align: middle;
+            margin-right: 6px;
+        }
+
+        .sw.st-up { background: #27ae60; }
+        .sw.st-pending { background: #95a5a6; }
+        .sw.st-down { background: #e74c3c; }
+        .sw.ris-ann { background: #ff3505; height: 10px; width: 10px; }
+        .sw.ris-wd { background: #2f6fd6; height: 10px; width: 10px; }
+        body.dark-mode .sw.ris-wd { background: #6a9cf0; }
+
+        .nb {
+            display: inline-block;
+            width: 14px;
+            height: 10px;
+            border-radius: 3px;
+            border: 1.5px solid #7f8c8d;
+            vertical-align: middle;
+            margin-right: 6px;
+        }
+
+        .nb.role-border { border: 2.5px solid #ff3505; }
+        .nb.role-site { border-color: #2c3e50; }
+        body.dark-mode .nb.role-site { border-color: #b0b0b0; }
+
+        .sess {
+            display: inline-block;
+            white-space: nowrap;
+            margin: 2px 8px 2px 0;
+        }
+
+        .sess.st-up b { color: #27ae60; }
+        .sess.st-down b { color: #e74c3c; }
+        .sess.st-pending b { color: #95a5a6; }
+
+        .pfx {
+            color: #7f8c8d;
+            font-size: 0.85em;
+        }
+
+        .bgp-note {
+            font-size: 0.85em;
+        }
+
+        .ris-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .ris-head .ris-legend {
+            margin: 0;
+        }
+
+        .seg button {
+            background: transparent;
+            border: 1px solid #ff3505;
+            color: #ff3505;
+            padding: 4px 12px;
+            font: inherit;
+            font-size: 0.85em;
+            cursor: pointer;
+        }
+
+        .seg button:first-child { border-radius: 4px 0 0 4px; }
+        .seg button:last-child { border-radius: 0 4px 4px 0; margin-left: -1px; }
+
+        .seg button[aria-pressed="true"] {
+            background: #ff3505;
+            color: white;
+        }
+
+        .ris-chart {
+            margin-top: 10px;
+            background: #f8f9fa;
+            border-radius: 6px;
+            padding: 10px 6px 0;
+        }
+
+        body.dark-mode .ris-chart {
+            background: #1a1a1a;
+        }
+
+        .ris-chart svg { display: block; }
+        .ris-chart .grid { stroke: #e3e6e8; stroke-width: 1; }
+        .ris-chart .grid.day { stroke-dasharray: 2 4; }
+        .ris-chart .base { stroke: #bdc3c7; }
+        .ris-chart .axis { font-size: 11px; fill: #7f8c8d; }
+        .ris-chart .ann { fill: #ff3505; }
+        .ris-chart .wd { fill: #2f6fd6; }
+        .ris-chart .hit { fill: transparent; }
+        .ris-chart .bar.on .hit { fill: rgba(127, 140, 141, 0.15); }
+        body.dark-mode .ris-chart .grid { stroke: #333; }
+        body.dark-mode .ris-chart .base { stroke: #555; }
+        body.dark-mode .ris-chart .ann { fill: #ff5a33; }
+        body.dark-mode .ris-chart .wd { fill: #6a9cf0; }
+
+        .ris-table summary {
+            cursor: pointer;
+            color: #ff3505;
+            font-weight: 500;
+        }
+
+        .bgp-tip {
+            position: fixed;
+            z-index: 1001;
+            max-width: 340px;
+            background: white;
+            color: #333;
+            border: 1px solid #ecf0f1;
+            border-radius: 6px;
+            padding: 8px 10px;
+            font-size: 0.85em;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+            pointer-events: none;
+        }
+
+        body.dark-mode .bgp-tip {
+            background: #2d2d2d;
+            color: #e0e0e0;
+            border-color: #444;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+        }
+
+        .type-inline { display: none; }
+        .bgp-map svg.narrow .node .name { font-size: 11px; }
+        .bgp-map svg.narrow .node .sub { font-size: 9px; }
+
+        @media (max-width: 600px) {
+            .bgp-table .col-type { display: none; }
+            .type-inline { display: inline; }
+            .sess { white-space: normal; }
+        }
+
+        @media (max-width: 600px) {
+            .bgp-table thead { display: none; }
+            .bgp-table tbody, .bgp-table tr, .bgp-table td { display: block; }
+            .bgp-table tr { display: flex; flex-wrap: wrap; padding: 8px 0; border-bottom: 1px solid #ecf0f1; }
+            body.dark-mode .bgp-table tr { border-bottom-color: #444; }
+            .bgp-table td { border: none; padding: 3px 8px; }
+            .bgp-table td:first-child, .bgp-table .col-sess { flex-basis: 100%; }
+            .bgp-table td.num { flex: 1 1 40%; text-align: left; }
+            .bgp-table td.num::before { content: attr(data-l) " "; color: #7f8c8d; font-size: 0.85em; }
+        }
+
+        @media (max-width: 600px) {
+            body .bgp-table td,
+            body.dark-mode .bgp-table td { border-bottom: none; }
+        }
+
+        @media (max-width: 600px) {
+            /* session entries share the two columns of the rate row: first under Up, second under Down */
+            .bgp-table td.col-sess { display: flex; padding: 3px 0; }
+            .bgp-table td.col-sess .sess { flex: 1 1 0; margin: 0; padding: 0 8px; }
+            .bgp-table td.num { flex: 1 1 0; }
+        }
+
+        @media (max-width: 600px) {
+            /* phone card: [session | uptime] above [up | down], same two columns */
+            .bgp-table td.col-sess { flex: 1 1 0; padding: 3px 8px; }
+            .bgp-table td.col-sess .sess { padding: 0; }
+            .bgp-table td.col-upt { flex: 1 1 0; }
+            .bgp-table td.num { flex-basis: 0; }
+        }
+
+        /* status line merged into the top of the map card (no separate bar) */
+        .bgp-card {
+            background: #f8f9fa;
+            border-radius: 6px;
+            padding: 12px 15px 0;
+        }
+
+        body.dark-mode .bgp-card {
+            background: #1a1a1a;
+        }
+
+        .bgp-card .bgp-status,
+        body.dark-mode .bgp-card .bgp-status {
+            background: none;
+            border-left: none;
+            padding: 0 0 4px;
+            margin: 0;
+        }
+
+        .bgp-card .bgp-map {
+            background: none;
+            padding: 0;
+        }
+
+        .bgp-status::before { content: "● "; color: #7f8c8d; }
+        .bgp-status.good::before { content: "✓ "; color: #27ae60; }
+        .bgp-status.warn::before { content: "! "; color: #f39c12; }
+        .bgp-status.bad::before { content: "✗ "; color: #e74c3c; }
+
+        @media (max-width: 600px) {
+            .bgp-table td.col-sess,
+            .bgp-table td.col-upt,
+            .bgp-table td.num { flex: 0 0 50%; text-align: left; min-width: 0; }
+        }
+
+        /* node roles: site = blue, upstream = grey, border = brand orange */
+        .bgp-map .node.role-site rect { stroke: #2f6fd6; stroke-width: 2; }
+        .bgp-map .node.role-upstream rect { stroke: #7f8c8d; stroke-width: 2; }
+        body.dark-mode .bgp-map .node.role-site rect { stroke: #6a9cf0; }
+        body.dark-mode .bgp-map .node.role-upstream rect { stroke: #95a5a6; }
+        .nb.role-site { border: 2px solid #2f6fd6; }
+        .nb { border: 2px solid #7f8c8d; }
+        .nb.role-border { border: 2.5px solid #ff3505; }
+        body.dark-mode .nb.role-site { border-color: #6a9cf0; }
+        body.dark-mode .nb.role-upstream { border-color: #95a5a6; }
+
+        /* status line: text only, no leading icon */
+        .bgp-status::before,
+        .bgp-status.good::before,
+        .bgp-status.warn::before,
+        .bgp-status.bad::before { content: none; }
+
+        /* map card header: status left, aggregate transit counter right */
+        .bgp-card-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            flex-wrap: wrap;
+            gap: 6px 20px;
+            padding-bottom: 4px;
+        }
+
+        .bgp-card .bgp-card-head .bgp-status { padding: 0; }
+
+        .bgp-transit {
+            display: flex;
+            align-items: baseline;
+            gap: 4px 14px;
+            flex-wrap: wrap;
+            margin-left: auto;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+
+        /* map tooltip: status/uptime above north/south, two aligned columns */
+        .tip-grid {
+            display: grid;
+            grid-template-columns: auto auto;
+            column-gap: 16px;
+            row-gap: 2px;
+            margin-top: 4px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .tip-grid .sess { margin: 0; }
+
+        .bgp-legend .legend-note { flex-basis: 100%; }

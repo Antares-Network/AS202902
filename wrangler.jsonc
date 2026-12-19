@@ -1,7 +1,31 @@
 {
   "name": "as202902",
   "compatibility_date": "2026-01-07",
+  "main": "./src/worker.js",
   "assets": {
-    "directory": "./dist"
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  // Public BGP feed: written only by the Ed25519-signed PUT in src/worker.js (publisher bgp-feed).
+  "kv_namespaces": [
+    { "binding": "BGP_FEED", "id": "a30827176e8e472ca7f08637b17c3b84" }
+  ],
+  // Public half of the publisher's signing key (not secret; private half stays with the publisher).
+  "vars": {
+    "FEED_PUBKEY": "383f3121da9a47700c1a7106ea8234c394a1f37df961afd3228991be5d563360"
+  },
+  "env": {
+    "dev": {
+      "name": "as202902-dev",
+      "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": true },
+      "workers_dev": false,
+      "preview_urls": false,
+      "routes": [{ "pattern": "dev.as202902.net", "custom_domain": true }],
+      "kv_namespaces": [
+        { "binding": "BGP_FEED", "id": "a30827176e8e472ca7f08637b17c3b84" }
+      ],
+      "vars": { "FEED_PUBKEY": "", "READ_ONLY": "1", "NOINDEX": "1" }
+    }
   }
 }

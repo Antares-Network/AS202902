@@ -4,23 +4,23 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AS202902 - Antares Network</title>
+    <title>AS202902 - BGP - Antares Network</title>
     <link rel="icon" type="image/svg+xml" href="https://antaresnetwork.com/resources/favicon.ico">
     <meta name="description"
-        content="AS202902 - IPv6-only stub network hosting web services for Antares Network with selective peering.">
-    <meta name="keywords" content="Antares Network, AS202902">
+        content="AS202902 live BGP sessions, link traffic and RIPE RIS update activity for 2a0f:85c1:e16::/48.">
+    <meta name="keywords" content="Antares Network, AS202902, BGP, RIPE RIS">
     <meta name="author" content="Antares Network">
-    <meta property="og:title" content="AS202902 - Antares Network">
+    <meta property="og:title" content="AS202902 - BGP - Antares Network">
     <meta property="og:description"
-        content="IPv6-only stub network hosting web services for Antares Network with selective peering.">
+        content="Live BGP sessions, link traffic and RIPE RIS update activity for AS202902.">
     <meta property="og:type" content="website">
-    <meta property="og:url" content="https://AS202902.net">
+    <meta property="og:url" content="https://AS202902.net/bgp.html">
     <meta property="og:image" content="https://antaresnetwork.com/resources/icon.png">
     <meta property="og:site_name" content="AS202902">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="AS202902 - Antares Network">
+    <meta name="twitter:title" content="AS202902 - BGP - Antares Network">
     <meta name="twitter:description"
-        content="IPv6-only stub network hosting web services for Antares Network with selective peering.">
+        content="Live BGP sessions, link traffic and RIPE RIS update activity for AS202902.">
     <meta name="twitter:image" content="https://antaresnetwork.com/resources/icon.png">
     <meta name="theme-color" content="#ff3505">
     <link rel="stylesheet" href="style.css">
@@ -30,27 +30,99 @@
     <button class="dark-mode-toggle" id="darkModeToggle" aria-label="Toggle dark mode">
         🌙
     </button>
+    <div class="container">
+        <div class="header-container">
+            <img src="https://antaresnetwork.com/resources/icon.png" alt="Antares Network Logo" class="logo">
+            <h1><a href="https://AS202902.net">AS202902</a></h1>
+        </div>
+        <p class="subtitle">Part of the Antares Network - Hosting IPv6-native web services</p>
+        <a class="back-link" href="/">&larr; Back to AS202902</a>
 
-    <body>
-        <div class="container">
-            <div class="header-container">
-                <img src="https://antaresnetwork.com/resources/icon.png" alt="Antares Network Logo" class="logo">
-                <h1><a href=https://AS202902.net>AS202902</a></h1>
+        <h2>Live BGP Links</h2>
+        <div id="bgp-error" class="error" style="display: none;"></div>
+        <div class="bgp-card">
+            <div class="bgp-card-head">
+                <div id="bgp-status" class="bgp-status" aria-live="polite">Loading live BGP data...</div>
+                <div id="bgp-transit" class="bgp-transit"></div>
             </div>
-            <p class="subtitle">Part of the Antares Network - Hosting IPv6-native web services</p>
-            <div class="info-section">
-                <div id="loading" class="loading">Loading BGP information from PeeringDB...</div>
-                <div id="error" class="error" style="display: none;"></div>
-                <div id="content" style="display: none;"></div>
-                <iframe class="cf-radar-embed" width="100%" height="545"
-                    src="https://radar.cloudflare.com/embed/DataExplorerVisualizer?dataset=bgp&path=bgp%2Ftimeseries&dateRange=7d&asn=as202902&locale=en-US&widgetState=%7B%22showAnnotations%22%3Atrue%2C%22xy.hiddenSeries%22%3A%5B%5D%2C%22xy.highlightedSeries%22%3Anull%2C%22xy.hoveredSeries%22%3Anull%2C%22xy.previousVisible%22%3Atrue%7D&ref=%2Fexplorer%3FdataSet%3Dbgp%26asn%3Das202902"
-                    title="Cloudflare Radar - BGP time series for Worldwide and AS202902" loading="lazy"
-                    style="border:0;max-width:100%;"></iframe>
-                <iframe class="cf-radar-embed"width="100%" height="1000"
-                    src="https://radar.cloudflare.com/embed/BgpRealtimeRoutesFlow?ip=2a0f%3A85c1%3Ae16%3A%3A&mask=48&dateRange=7d&prefix=2a0f%3A85c1%3Ae16%3A%3A%2F48&ref=%2Frouting%2Fprefix%2F2a0f%3A85c1%3Ae16%3A%3A%2F48"
-                    title="Cloudflare Radar - Real-time connectivity" loading="lazy"
-                    style="border:0;max-width:100%;"></iframe>
-                <script>
+            <div class="bgp-map" id="bgp-map" role="img" aria-label="Map of AS202902 BGP links"></div>
+        </div>
+        <div class="bgp-legend" aria-label="Legend">
+            <span><i class="sw st-up"></i>Session UP</span>
+            <span><i class="sw st-down"></i>Session CRIT</span>
+            <span><i class="nb role-site"></i>Site</span>
+            <span><i class="nb role-border"></i>Border router</span>
+            <span><i class="nb role-upstream"></i>Upstream</span>
+            <span class="legend-note">Line width: Traffic volume. &uarr; North, &darr; South.</span>
+        </div>
+
+        <h3>Sessions</h3>
+        <div class="table-scroll">
+            <table class="bgp-table">
+                <thead>
+                    <tr>
+                        <th>Link</th>
+                        <th class="col-type">Type</th>
+                        <th>Session</th>
+                        <th class="num" title="Share of the last 7 days the BGP session was up (* = less than 7 days of data so far)">Uptime (7 d)</th>
+                        <th class="num">&uarr; North</th>
+                        <th class="num">&darr; South</th>
+                    </tr>
+                </thead>
+                <tbody id="bgp-rows"></tbody>
+            </table>
+        </div>
+        <p class="bgp-note">Rates are rounded and refresh every few minutes.</p>
+
+        <h2>RIS Updates</h2>
+        <p>BGP announcements and withdrawals for <code>2a0f:85c1:e16::/48</code> seen by the RIPE RIS route collectors, per hour over the last 7 days.</p>
+        <div class="ris-head">
+            <div class="ris-legend" aria-label="Legend">
+                <span><i class="sw ris-ann"></i>Announcements</span>
+                <span><i class="sw ris-wd"></i>Withdrawals</span>
+            </div>
+            <div class="seg" role="group" aria-label="Scale">
+                <button type="button" data-scale="linear" aria-pressed="true">Linear</button>
+                <button type="button" data-scale="log" aria-pressed="false">Log</button>
+            </div>
+        </div>
+        <div class="ris-chart" id="ris-chart"></div>
+        <div class="info-grid" id="ris-stats"></div>
+        <details class="ris-table">
+            <summary>Daily totals table</summary>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Day (UTC)</th>
+                        <th class="num">Announcements</th>
+                        <th class="num">Withdrawals</th>
+                    </tr>
+                </thead>
+                <tbody id="ris-rows"></tbody>
+            </table>
+        </details>
+
+        <h2>PeeringDB</h2>
+        <div class="info-section">
+            <div id="loading" class="loading">Loading BGP information from PeeringDB...</div>
+            <div id="error" class="error" style="display: none;"></div>
+            <div id="content" style="display: none;"></div>
+        </div>
+
+        <footer>
+            <p style="margin: 0;">
+                © <span id="currentYear"></span> <a href="https://antaresnetwork.com" target="_blank">Antares Network</a>
+                &nbsp;|&nbsp;
+                Hosted on <a href="https://developers.cloudflare.com/workers/" target="_blank">Cloudflare Workers</a>
+                &nbsp;|&nbsp;
+                RIS data: <a href="https://ris.ripe.net" target="_blank">RIPE NCC</a>
+                <br>
+                Antares SSO <a href="https://auth.antaresnetwork.com" target="_blank">Login</a>
+            </p>
+        </footer>
+    </div>
+    <div class="bgp-tip" id="bgp-tip" role="tooltip" hidden></div>
+    <script>
                     const ASN = 'AS202902';
                     const PEERINGDB_API_BASE = 'https://pdb-cache.as202902.net/api';
                     async function fetchPeeringDB(asn) {
@@ -257,30 +329,12 @@
 
                     // Load data on page load
                     window.addEventListener('DOMContentLoaded', loadBGPInfo);
-
-                </script>
-
-    </body>
-    </div>
-    <footer>
-        <p style="margin: 0;">
-            © <span id="currentYear"></span> <a href="https://antaresnetwork.com" target="_blank">Antares Network</a>
-            &nbsp;|&nbsp;
-            Hosted on <a href="https://developers.cloudflare.com/workers/" target="_blank">Cloudflare Workers</a>
-            <br>
-            Antares SSO <a href="https://auth.antaresnetwork.com" target="_blank">Login</a>
-        </p>
-    </footer>
-    </div>
+    </script>
+    <script src="bgp.js"></script>
     <script>
-        // Set current year
         document.getElementById('currentYear').textContent = new Date().getFullYear();
-
-        // Dark mode toggle functionality
         const darkModeToggle = document.getElementById('darkModeToggle');
         const body = document.body;
-
-        // Check for saved dark mode preference, default to dark mode
         const savedMode = localStorage.getItem('darkMode');
         if (savedMode === 'disabled') {
             body.classList.remove('dark-mode');
@@ -292,10 +346,8 @@
                 localStorage.setItem('darkMode', 'enabled');
             }
         }
-
         darkModeToggle.addEventListener('click', () => {
             body.classList.toggle('dark-mode');
-
             if (body.classList.contains('dark-mode')) {
                 darkModeToggle.textContent = '☀️';
                 localStorage.setItem('darkMode', 'enabled');
@@ -305,6 +357,6 @@
             }
         });
     </script>
-
+</body>
 
 </html>
