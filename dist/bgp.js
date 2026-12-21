@@ -119,6 +119,14 @@
                 ${sub ? `<text x="${ww / 2}" y="${hh / 2 + 12}" text-anchor="middle" class="sub">${esc(sub)}</text>` : ''}</g>`;
         }).join('');
         el.innerHTML = `<svg class="${narrow ? 'narrow' : ''}" width="100%" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true">${edges}${nodes}</svg>`;
+        // Shrink node text that overflows its box
+        el.querySelectorAll('.node').forEach((g) => {
+            const max = g.querySelector('rect').width.baseVal.value - 8;
+            g.querySelectorAll('text').forEach((t) => {
+                const tw = t.getComputedTextLength();
+                if (tw > max) t.style.fontSize = (parseFloat(getComputedStyle(t).fontSize) * max / tw).toFixed(1) + 'px';
+            });
+        });
         el.querySelectorAll('[data-link]').forEach((g) => {
             const l = feed.links.find((x) => x.id === g.dataset.link);
             const html = () => `<b>${esc(l.label)}</b> <span class="muted">${esc(ROLE[l.role] || '')}</span>`
@@ -147,7 +155,32 @@
             tr.addEventListener('mouseleave', () => hl(tr.dataset.link, false));
         });
     }
-    // aggregate over all transit links
+    const fmtBytes = (b) => {
+        if (b == null) return '-';
+        const u = ['B', 'kB', 'MB', 'GB', 'TB', 'PB'];
+        let i = 0;
+        while (b >= 1000 && i < u.length - 1) { b /= 1000; i++; }
+        return (i ? b.toFixed(b >= 10 ? 0 : 1) : Math.round(b)) + ' ' + u[i];
+    };
+    const RANGES = [['24h', '24 h', 1], ['30d', '30 d', 30], ['90d', '90 d', 90], ['180d', '180 d', 180]];
+    let range = (() => { try { return localStorage.getItem('bgp-range') || '24h'; } catch (e) { return '24h'; } })();
+    function drawTotals() {
+        const t = feed.transit_totals;
+        $('bgp-totals-sec').hidden = !t;
+        if (!t) return;
+        const r = RANGES.find((x) => x[0] === range) || RANGES[0];
+        const v = t[r[0]] || {};
+        const partial = t.since && r[2] > 1 && (Date.now() - Date.parse(t.since + 'T00:00:00Z')) < (r[2] - 1) * 86400000;
+        document.querySelectorAll('#bgp-range [data-range]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.range === r[0])));
+        $('bgp-totals').innerHTML = `<span><b>↑ ${esc(fmtBytes(v.up))}</b> Up</span><span><b>↓ ${esc(fmtBytes(v.down))}</b> Down</span>`;
+        $('bgp-totals-note').textContent = partial ? `Data since ${t.since}` : '';
+    }
+    document.querySelectorAll('#bgp-range [data-range]').forEach((b) => b.addEventListener('click', () => {
+        range = b.dataset.range;
+        try { localStorage.setItem('bgp-range', range); } catch (e) { /* private mode */ }
+        if (feed) drawTotals();
+    }));
+    // aggregate over all transit links: upstream = toward the upstreams (north), downstream = from them (south)
     function drawTransit() {
         const tl = feed.links.filter((l) => l.role === 'transit');
         const sum = (k) => (tl.some((l) => l[k] != null) ? tl.reduce((s, l) => s + (l[k] || 0), 0) : null);
@@ -156,13 +189,14 @@
     }
     function drawStatus() {
         drawTransit();
+        drawTotals();
         const up = feed.links.filter((l) => l.status === 'up').length;
         const down = feed.links.length - up;
         const stale = Date.now() - Date.parse(feed.generated) > STALE;
         const cls = stale ? 'warn' : down ? 'bad' : 'good';
         $('bgp-status').className = 'bgp-status ' + cls;
-        $('bgp-status').innerHTML = `<b>${up} of ${feed.links.length}</b> BGP links up${down ? `, <b>${down} down</b>` : ''} · updated <span id="bgp-ago">${esc(ago(feed.measured || feed.generated))}</span>`
-            + (stale ? ' · <b>live data delayed</b>' : '') + ' · <span id="bgp-countdown" class="muted"></span>';
+        $('bgp-status').innerHTML = `<div class="bgp-tile-v"><span><b>${up} of ${feed.links.length}</b> up</span>${down ? `<span class="bad"><b>${down}</b> down</span>` : ''}</div>`
+            + `<span class="bgp-tile-sub">Updated <span id="bgp-ago">${esc(ago(feed.measured || feed.generated))}</span>${stale ? ' · <b>live data delayed</b>' : ''} · <span id="bgp-countdown"></span></span>`;
         tick();
     }
 
@@ -193,7 +227,7 @@
             const dt = new Date(d);
             g += `<line class="grid day" x1="${x(d).toFixed(1)}" x2="${x(d).toFixed(1)}" y1="${T}" y2="${T + ph}"/><text class="axis" x="${(x(d) + 3).toFixed(1)}" y="${H - 8}">${W < 520 ? dt.getUTCDate() : dt.toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' })}</text>`;
         }
-        // bars: announcements at the base
+        // bars: announcements at the base, withdrawals stacked with a 1px gap
         const bars = bins.map((b, i) => {
             const bx = x(b.t).toFixed(1);
             const ya = y(b.a), yw = y(b.a + b.w);
@@ -253,7 +287,7 @@
             $('bgp-error').style.display = 'block';
         }
     }
-    // refresh countdown: next fetch of the feed
+    // refresh countdown: next fetch of the feed, shown in the status line
     let nextAt = 0, loading = false;
     function tick() {
         const left = nextAt ? Math.ceil((nextAt - Date.now()) / 1000) : null;

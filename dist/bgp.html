@@ -40,11 +40,26 @@
 
         <h2>Live BGP Links</h2>
         <div id="bgp-error" class="error" style="display: none;"></div>
-        <div class="bgp-card">
-            <div class="bgp-card-head">
+        <div class="bgp-tiles">
+            <div class="bgp-tile">
+                <span class="bgp-tile-h">BGP links</span>
                 <div id="bgp-status" class="bgp-status" aria-live="polite">Loading live BGP data...</div>
-                <div id="bgp-transit" class="bgp-transit"></div>
             </div>
+            <div class="bgp-tile">
+                <span class="bgp-tile-h">Transit now</span>
+                <div id="bgp-transit" class="bgp-tile-v"></div>
+            </div>
+            <div class="bgp-tile" id="bgp-totals-sec" hidden>
+                <span class="bgp-tile-h">Transit total
+                    <span class="seg bgp-seg" id="bgp-range" role="group" aria-label="Period">
+                        <button type="button" data-range="24h">24 h</button><button type="button" data-range="30d">30 d</button><button type="button" data-range="90d">90 d</button><button type="button" data-range="180d">180 d</button>
+                    </span>
+                </span>
+                <div id="bgp-totals" class="bgp-tile-v"></div>
+                <span class="bgp-tile-sub" id="bgp-totals-note"></span>
+            </div>
+        </div>
+        <div class="bgp-card">
             <div class="bgp-map" id="bgp-map" role="img" aria-label="Map of AS202902 BGP links"></div>
         </div>
         <div class="bgp-legend" aria-label="Legend">
@@ -73,6 +88,7 @@
             </table>
         </div>
         <p class="bgp-note">Rates are rounded and refresh every few minutes.</p>
+
 
         <h2>RIS Updates</h2>
         <p>BGP announcements and withdrawals for <code>2a0f:85c1:e16::/48</code> seen by the RIPE RIS route collectors, per hour over the last 7 days.</p>

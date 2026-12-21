@@ -1,3 +1,4 @@
+// as202902.net Worker: static assets + the public BGP feed.
 // GET  /api/bgp.json  -> latest feed from KV (public, short edge cache)
 // PUT  /api/bgp.json  -> publisher upload, Ed25519 signed (public key in var FEED_PUBKEY, hex), validated, stored in KV
 const KEY = 'bgp.json';
@@ -17,13 +18,25 @@ async function verify(pubHex, sigHex, msg) {
   return crypto.subtle.verify({ name: 'Ed25519' }, key, hex(sigHex), new TextEncoder().encode(msg));
 }
 
+// shape check: only the fields the page uses, nothing else is stored
 function valid(d) {
   const str = (s) => typeof s === 'string' && s.length <= 64;
   const num = (n) => n === null || (typeof n === 'number' && Number.isFinite(n));
   return d && d.v === 1 && Array.isArray(d.nodes) && Array.isArray(d.links) && d.nodes.length <= 32 && d.links.length <= 64
     && d.nodes.every((n) => str(n.id) && str(n.label) && ['site', 'border', 'upstream'].includes(n.role))
     && d.links.every((l) => str(l.id) && str(l.a) && str(l.b) && str(l.label) && num(l.up) && num(l.down)
-      && ['up', 'down'].includes(l.status) && num(l.uptime7d ?? null) && num(l.observed ?? null));
+      && ['up', 'down'].includes(l.status) && num(l.uptime7d ?? null) && num(l.observed ?? null))
+    && totalsOk(d.transit_totals);
+}
+
+// optional transit byte totals: {24h|30d|90d|180d: {up, down}, since: 'YYYY-MM-DD' | null}
+function totalsOk(t) {
+  if (t === undefined || t === null) return true;
+  const num = (n) => n === null || (typeof n === 'number' && Number.isFinite(n) && n >= 0);
+  const keys = ['24h', '30d', '90d', '180d', 'since'];
+  return typeof t === 'object' && Object.keys(t).every((k) => keys.includes(k))
+    && keys.slice(0, 4).every((k) => t[k] === undefined || (t[k] && num(t[k].up) && num(t[k].down) && Object.keys(t[k]).length === 2))
+    && (t.since === undefined || t.since === null || /^\d{4}-\d{2}-\d{2}$/.test(t.since));
 }
 
 async function ingest(request, env) {
@@ -43,6 +56,7 @@ async function ingest(request, env) {
   return json('{"ok":true}');
 }
 
+// dev env: no uploads, and every response carries noindex
 function noindex(resp, env) {
   if (env.NOINDEX !== '1') return resp;
   const r = new Response(resp.body, resp);
