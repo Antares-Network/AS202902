@@ -25,7 +25,7 @@ function valid(d) {
   return d && d.v === 1 && Array.isArray(d.nodes) && Array.isArray(d.links) && d.nodes.length <= 32 && d.links.length <= 64
     && d.nodes.every((n) => str(n.id) && str(n.label) && ['site', 'border', 'upstream'].includes(n.role))
     && d.links.every((l) => str(l.id) && str(l.a) && str(l.b) && str(l.label) && num(l.up) && num(l.down)
-      && ['up', 'down'].includes(l.status) && num(l.uptime7d ?? null) && num(l.observed ?? null))
+      && ['up', 'static', 'down'].includes(l.status) && num(l.uptime7d ?? null) && num(l.observed ?? null))
     && totalsOk(d.transit_totals) && tier1Ok(d.tier1);
 }
 

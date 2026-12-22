@@ -52,12 +52,13 @@
     document.addEventListener('pointerdown', dismissTip);
 
     // ------------------------------------------------------------ sessions
-    const linkState = (l) => (l.status === 'up' ? 'up' : 'down');
-    const STATE_TXT = { up: 'Up', down: 'Down' };
-    const STATE_ICON = { up: '✓', down: '✗' };
+    const linkState = (l) => (l.status === 'up' || l.status === 'static' ? l.status : 'down');   // static = BGP down, static route in use
+    const STATE_TXT = { up: 'Up', static: 'Static Fallback', down: 'Down' };
+    const STATE_ICON = { up: '✓', static: '✓', down: '✗' };
     const sessCell = (l) => `<span class="sess st-${linkState(l)}"><b>${STATE_ICON[linkState(l)]}</b> ${STATE_TXT[linkState(l)]}</span>`;
     const days = (s) => Math.round(s / 86400 * 10) / 10;
     function uptimeCell(l) {
+        if (l.status === 'static') return '-';   // BGP uptime does not describe a static route
         if (l.uptime7d == null) return '<span class="muted">collecting</span>';
         const full = (l.observed || 0) >= (feed.uptime_window || 604800) * 0.99;
         const txt = l.uptime7d.toFixed(2) + '%';
@@ -145,7 +146,7 @@
         el.querySelectorAll('[data-link]').forEach((g) => {
             const l = feed.links.find((x) => x.id === g.dataset.link);
             const html = () => `<b>${esc(l.label)}</b> <span class="muted">${esc(ROLE[l.role] || '')}</span>`
-                + `<div class="tip-grid"><span>${sessCell(l)}</span><span>${uptimeCell(l)} uptime (7 d)</span><span>↑ ${esc(fmtRate(l.up))}</span><span>↓ ${esc(fmtRate(l.down))}</span></div>`;
+                + `<div class="tip-grid"><span>${sessCell(l)}</span><span>${l.status === 'static' ? '' : uptimeCell(l) + ' uptime (7 d)'}</span><span>↑ ${esc(fmtRate(l.up))}</span><span>↓ ${esc(fmtRate(l.down))}</span></div>`;
             g.addEventListener('mousemove', (ev) => { hl(l.id, true); showTip(html(), ev); });
             g.addEventListener('mouseleave', () => { hl(l.id, false); hideTip(); });
             g.addEventListener('focus', () => hl(l.id, true));
@@ -205,13 +206,13 @@
     function drawStatus() {
         drawTransit();
         drawTotals();
-        const up = feed.links.filter((l) => l.status === 'up').length;
+        const up = feed.links.filter((l) => linkState(l) !== 'down').length;
         const down = feed.links.length - up;
         const stale = Date.now() - Date.parse(feed.generated) > STALE;
         const cls = stale ? 'warn' : down ? 'bad' : 'good';
         $('bgp-status').className = 'bgp-status ' + cls;
         $('bgp-status').innerHTML = `<div class="bgp-tile-v"><span><b>${up} of ${feed.links.length}</b> up</span>${down ? `<span class="bad"><b>${down}</b> down</span>` : ''}</div>`
-            + `<span class="bgp-tile-sub">Updated <span id="bgp-ago">${esc(ago(feed.measured || feed.generated))}</span>${stale ? ' · <b>live data delayed</b>' : ''} · <span id="bgp-countdown"></span></span>`;
+            + `<span class="bgp-tile-sub bgp-upd"><span>Updated <span id="bgp-ago">${esc(ago(feed.measured || feed.generated))}</span>${stale ? ' · <b>live data delayed</b>' : ''}</span><span class="sep"> · </span><span id="bgp-countdown"></span></span>`;
         tick();
     }
 

@@ -400,6 +400,9 @@
             animation: bgp-flow linear infinite;
         }
 
+        /* Moving dashes must not be a scroll anchor: Safari 27 keeps correcting the scroll position */
+        .bgp-map, .t1-map { overflow-anchor: none; }
+
         @keyframes bgp-flow {
             to { stroke-dashoffset: -28; }
         }
@@ -409,6 +412,8 @@
         }
 
         .bgp-map .st-up .lane { stroke: #27ae60; }
+        .bgp-map .st-static .lane { stroke: #27ae60; }
+        .bgp-map .st-static .lane.moving { stroke-dasharray: 22 6; }
         .bgp-map .st-pending .lane { stroke: #95a5a6; stroke-dasharray: 3 5; }
         .bgp-map .st-down .lane { stroke: #e74c3c; }
 
@@ -456,6 +461,7 @@
         }
 
         .sw.st-up { background: #27ae60; }
+        .sw.st-static { width: 24px; background: linear-gradient(90deg, #27ae60 0 14px, transparent 14px 18px, #27ae60 18px); }
         .sw.st-pending { background: #95a5a6; }
         .sw.st-down { background: #e74c3c; }
         .sw.ris-ann { background: #ff3505; height: 10px; width: 10px; }
@@ -482,7 +488,7 @@
             margin: 2px 8px 2px 0;
         }
 
-        .sess.st-up b { color: #27ae60; }
+        .sess.st-up b, .sess.st-static b { color: #27ae60; }
         .sess.st-down b { color: #e74c3c; }
         .sess.st-pending b { color: #95a5a6; }
 
@@ -723,6 +729,12 @@
         .bgp-tile-v b { font-size: 1.2rem; }
         .bgp-tile-v .bad b { color: #e74c3c; }
         .bgp-tile-sub { font-size: 0.8rem; opacity: 0.7; }
+        /* fixed line count: live values must not change the tile height */
+        #bgp-transit { flex-direction: column; }
+        @media (min-width: 901px), (max-width: 360px) {
+            .bgp-upd > span { display: block; }
+            .bgp-upd > .sep { display: none; }
+        }
         .bgp-tile .bgp-status, body.dark-mode .bgp-tile .bgp-status { background: none; border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
         .bgp-seg { display: inline-flex; flex: none; }
         .bgp-seg button { padding: 1px 8px; font-size: 0.75rem; white-space: nowrap; }
