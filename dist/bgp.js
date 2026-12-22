@@ -15,7 +15,9 @@
     };
     const short = (b) => fmtRate(b).replace(' bit/s', '').replace(' kbit/s', 'k').replace(' Mbit/s', 'M').replace(' Gbit/s', 'G');
     const ago = (iso) => {
-        const s = Math.max(0, (Date.now() - Date.parse(iso)) / 1000);
+        const t = Date.parse(iso);
+        if (Number.isNaN(t)) return 'at unknown time';
+        const s = Math.max(0, (Date.now() - t) / 1000);
         if (s < 90) return 'just now';
         if (s < 3600) return Math.round(s / 60) + ' min ago';
         return Math.round(s / 3600) + ' h ago';
@@ -28,14 +30,26 @@
     function showTip(html, ev) {
         tip.innerHTML = html;
         tip.hidden = false;
+        // Measure at the origin: a fixed box near the right edge shrinks to fit
+        tip.style.left = tip.style.top = '0px';
         const r = tip.getBoundingClientRect();
         let x = ev.clientX + 14, y = ev.clientY + 14;
         if (x + r.width > window.innerWidth - 8) x = ev.clientX - r.width - 14;
         if (y + r.height > window.innerHeight - 8) y = ev.clientY - r.height - 14;
-        tip.style.left = x + 'px';
-        tip.style.top = y + 'px';
+        const clamp = (v, size, view) => Math.max(8, Math.min(v, view - size - 8));
+        tip.style.left = clamp(x, r.width, window.innerWidth) + 'px';
+        tip.style.top = clamp(y, r.height, window.innerHeight) + 'px';
     }
     const hideTip = () => { tip.hidden = true; };
+    // Touch browsers send no mouseleave on scroll or on a tap outside the target
+    function dismissTip() {
+        if (tip.hidden) return;
+        hideTip();
+        document.querySelectorAll('[data-link].hl').forEach((x) => x.classList.remove('hl'));
+        document.querySelectorAll('.bar.on').forEach((x) => x.classList.remove('on'));
+    }
+    window.addEventListener('scroll', dismissTip, { passive: true });
+    document.addEventListener('pointerdown', dismissTip);
 
     // ------------------------------------------------------------ sessions
     const linkState = (l) => (l.status === 'up' ? 'up' : 'down');
@@ -82,6 +96,7 @@
     function drawMap() {
         const el = $('bgp-map');
         if (!feed || !el) return;
+        dismissTip();
         const w = Math.max(280, el.clientWidth);
         const narrow = w < 640;
         const h = narrow ? 420 : 400;
@@ -200,6 +215,163 @@
         tick();
     }
 
+    // ------------------------------------------------------------ tier 1 paths
+    const t1 = { up: null, asn: null, float: false, key: '', w: 0 };
+    const t1Name = (a) => feed.tier1.names[a] || 'AS' + a;
+    const t1Label = (a) => (t1Name(a) === 'AS' + a ? t1Name(a) : `${t1Name(a)} AS${a}`);
+    const peersTxt = (n) => `${n} RIS ${n === 1 ? 'peer' : 'peers'}`;
+    // paths of the selection; p = [own ASN, upstream, ..., tier 1]
+    const t1Paths = (n) => n.paths.filter((x) => t1.up === null || x.p[1] === t1.up);
+    const chain = (p) => `<ol class="t1-chain">${p.slice(1).map((a, i, l) => `<li${i === l.length - 1 ? ' class="end"' : ''}><span>${esc(t1Name(a))}<small>AS${a}</small></span></li>`).join('')}</ol>`;
+    const pathRow = (x) => `<div class="t1-path">${chain(x.p)}<span class="t1-n">${esc(peersTxt(x.n))}</span></div>`;
+
+    // touch: title, close, one text line per path
+    const sheet = (rows) => {
+        const a = t1.up !== null ? t1.up : t1.asn;
+        return `<div class="t1-sh"><b>${esc(t1Name(a))}</b><span class="t1-n">AS${a}</span><button type="button" class="t1-x" aria-label="Close"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12"/></svg></button></div>
+            <ul class="t1-rows">${rows.map((x) => `<li><span>${x.p.slice(1).map((h, i, l) => (i === l.length - 1 ? `<b>${esc(t1Name(h))}</b>` : esc(t1Name(h)))).join(' <i>›</i> ')}</span><span class="t1-n">${esc(peersTxt(x.n))}</span></li>`).join('')}</ul>`;
+    };
+
+    function drawTier1(force) {
+        const d = feed.tier1;
+        const some = Boolean(d && d.nets.some((n) => n.paths.length));
+        $('t1').hidden = !some;
+        if (!some) return;
+        // Unchanged data: keep the DOM so focus survives the poll
+        const key = JSON.stringify(d.nets);
+        if (!force && key === t1.key) return;
+        t1.key = key;
+        t1.w = $('t1-view').clientWidth;
+        const seen = d.nets.filter((n) => n.paths.length);
+        const ups = [...new Set(seen.flatMap((n) => n.paths.map((x) => x.p[1])))]
+            .map((a) => ({ a, c: seen.filter((n) => n.paths.some((x) => x.p[1] === a)).length })).sort((x, y) => y.c - x.c);
+        if (t1.up !== null && !ups.some((u) => u.a === t1.up)) t1.up = null;
+        if (t1.asn !== null && !seen.some((n) => n.asn === t1.asn)) t1.asn = null;
+        const unseen = d.nets.filter((n) => !n.paths.length).map((n) => t1Name(n.asn));
+        $('t1-unseen').textContent = unseen.length ? `Not seen: ${unseen.join(', ')}` : '';
+        drawT1Map(seen, ups);
+    }
+
+    function drawT1Map(seen, ups) {
+        const el = $('t1-view');
+        el.className = 't1-map';
+        const cs = getComputedStyle(el), w = Math.max(240, el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)), narrow = w < 640;
+        const nh = narrow ? 36 : 30, step = nh + 8, h = seen.length * step + 8;
+        const cw = narrow ? [60, 78, 108] : [110, 150, 230];
+        const cx = [2, narrow ? 62 + (w - 250) * 0.45 : w * 0.34, w - cw[2] - 2];
+        // tier 1 order follows the upstream order so lines cross less
+        const order = [...seen].sort((a, b) => ups.findIndex((u) => u.a === a.paths[0].p[1]) - ups.findIndex((u) => u.a === b.paths[0].p[1]) || b.peers - a.peers);
+        const y = new Map(order.map((n, i) => [n.asn, 8 + i * step + nh / 2]));
+        // upstream sits at the mean of its rows, then pushed apart
+        const uy = ups.map((u) => {
+            const r = order.filter((n) => n.paths[0].p[1] === u.a);
+            return { a: u.a, y: (r.length ? r : order.filter((n) => n.paths.some((x) => x.p[1] === u.a))).reduce((s, n, _, l) => s + y.get(n.asn) / l.length, 0) };
+        }).sort((a, b) => a.y - b.y);
+        // narrow: pull upstreams to the middle, the short first gap makes long curves steep
+        if (narrow) uy.forEach((u) => { u.y = h / 2 + (u.y - h / 2) * 0.55; });
+        uy.forEach((u, i) => { if (i) u.y = Math.max(u.y, uy[i - 1].y + step); });
+        for (let i = uy.length - 1, max = h - nh / 2 - 2; i >= 0; i--) { uy[i].y = Math.min(uy[i].y, max); max = uy[i].y - step; }
+        const oy = narrow && uy.length ? (uy[0].y + uy[uy.length - 1].y) / 2 : h / 2;
+        const upY = new Map(uy.map((u) => [u.a, u.y]));
+        const curve = (x1, y1, x2, y2) => `M${x1.toFixed(1)} ${y1.toFixed(1)}C${((x1 + x2) / 2).toFixed(1)} ${y1.toFixed(1)} ${((x1 + x2) / 2).toFixed(1)} ${y2.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+        const l1 = ups.map((u) => `<path class="t1-line" data-u="${u.a}" d="${curve(cx[0] + cw[0], oy, cx[1], upY.get(u.a))}"/>`).join('');
+        const l2 = seen.map((n) => ups.map((u) => {
+            const ps = n.paths.filter((x) => x.p[1] === u.a);
+            if (!ps.length) return '';
+            return `<path class="t1-line${ps.some((x) => x.p.length === 3) ? '' : ' via'}" data-u="${u.a}" data-t="${n.asn}" d="${curve(cx[1] + cw[1], upY.get(u.a), cx[2], y.get(n.asn))}"/>`;
+        }).join('')).join('');
+        const box = (cls, attrs, x, yy, ww, a, name) => `<g class="t1-node ${cls}" ${attrs} transform="translate(${x.toFixed(1)},${(yy - nh / 2).toFixed(1)})"><rect width="${ww}" height="${nh}" rx="6"/>${
+            narrow || cls === 'own'
+                ? `<text class="name" x="${ww / 2}" y="${cls === 'own' ? nh / 2 + 4 : 15}" text-anchor="middle">${esc(name)}</text>${cls === 'own' ? '' : `<text class="sub" x="${ww / 2}" y="28" text-anchor="middle">AS${a}</text>`}`
+                : `<text class="name" x="10" y="${nh / 2 + 4}">${esc(name)}</text><text class="sub" x="${ww - 10}" y="${nh / 2 + 4}" text-anchor="end">AS${a}</text>`}</g>`;
+        const btn = (k, a) => `data-${k}="${a}" role="button" tabindex="0" aria-pressed="false" aria-label="${esc(t1Label(a))}"`;
+        el.innerHTML = `<div class="t1-ago" id="t1-ago"></div>
+            <svg width="100%" height="${h}" viewBox="0 0 ${w} ${h}">${l1}${l2}${box('own', '', cx[0], oy, cw[0], feed.asn, 'AS' + feed.asn)}
+            ${ups.map((u) => box('up', btn('nu', u.a), cx[1], upY.get(u.a), cw[1], u.a, t1Name(u.a))).join('')}
+            ${seen.map((n) => box('end', btn('nt', n.asn), cx[2], y.get(n.asn), cw[2], n.asn, t1Name(n.asn))).join('')}</svg>
+            <div class="bgp-legend"><span><i class="ln"></i>Direct</span><span><i class="ln via"></i>Via other networks</span></div>`;
+        el.querySelectorAll('.t1-node').forEach((g) => {
+            const ww = g.querySelector('rect').width.baseVal.value, sub = g.querySelector('.sub'), t = g.querySelector('.name');
+            const max = ww - (narrow || !sub ? 8 : 28 + sub.getComputedTextLength()), tw = t.getComputedTextLength();
+            if (tw > max) t.style.fontSize = (parseFloat(getComputedStyle(t).fontSize) * max / tw).toFixed(1) + 'px';
+        });
+        agoT1();
+        paintT1();
+    }
+    function agoT1() {
+        const e = $('t1-ago');
+        if (e && feed.tier1) e.textContent = 'Updated ' + ago(feed.tier1.fetched);
+    }
+
+    // selection: one upstream or one tier 1; lines and nodes off its paths fade
+    function paintT1() {
+        const el = $('t1-view'), d = feed.tier1, on = t1.up !== null || t1.asn !== null;
+        const sel = d.nets.filter((n) => (t1.asn === null || n.asn === t1.asn) && t1Paths(n).length);
+        const us = new Set(sel.flatMap((n) => t1Paths(n).map((x) => x.p[1]))), ts = new Set(sel.map((n) => n.asn));
+        el.classList.toggle('sel', on);
+        el.querySelectorAll('.t1-line').forEach((l) => l.classList.toggle('on', on && us.has(+l.dataset.u) && (!l.dataset.t || ts.has(+l.dataset.t))));
+        el.querySelectorAll('.t1-node').forEach((g) => {
+            const u = g.dataset.nu, t = g.dataset.nt;
+            g.classList.toggle('on', on && (u ? us.has(+u) : t ? ts.has(+t) : true));
+            if (u || t) g.setAttribute('aria-pressed', String(u ? t1.up === +u : t1.asn === +t));
+        });
+        const box = $('t1-detail');
+        box.hidden = !on;
+        box.classList.toggle('float', t1.float);
+        box.classList.toggle('many', t1.up !== null);
+        const rows = sel.flatMap(t1Paths);
+        box.innerHTML = !on ? '' : t1.float ? rows.map(pathRow).join('') : sheet(rows);
+        placeT1();
+    }
+    // mouse/keyboard: box under the node, above it when there is no room; touch: bottom sheet (CSS)
+    function placeT1() {
+        const box = $('t1-detail');
+        if (box.hidden) return;
+        box.style.left = box.style.top = t1.float ? '0px' : '';
+        if (!t1.float) return;
+        const g = $('t1-view').querySelector(t1.up !== null ? `[data-nu="${t1.up}"]` : `[data-nt="${t1.asn}"]`);
+        if (!g) return;
+        const n = g.getBoundingClientRect(), r = box.getBoundingClientRect(), vw = document.documentElement.clientWidth;
+        const left = t1.up !== null ? n.left : n.right - r.width;
+        const top = n.bottom + 8 + r.height <= window.innerHeight - 8 ? n.bottom + 8 : n.top - r.height - 8;
+        box.style.left = Math.max(8, Math.min(left, vw - r.width - 8)) + 'px';
+        box.style.top = Math.max(8, Math.min(top, window.innerHeight - r.height - 8)) + 'px';
+    }
+    // g = node or null (clear)
+    function pickT1(g, float) {
+        const u = g && g.dataset.nu ? +g.dataset.nu : null, a = g && g.dataset.nt ? +g.dataset.nt : null;
+        if (u === t1.up && a === t1.asn && float === t1.float) return;
+        t1.up = u;
+        t1.asn = a;
+        t1.float = float;
+        paintT1();
+    }
+    const t1Node = (ev) => ev.target.closest('.t1-node[role]');
+    const t1On = () => t1.up !== null || t1.asn !== null;
+    $('t1-view').addEventListener('pointerover', (ev) => { if (ev.pointerType === 'mouse') pickT1(t1Node(ev), true); });
+    $('t1-view').addEventListener('pointerleave', (ev) => { if (ev.pointerType === 'mouse') pickT1(null, true); });
+    $('t1-view').addEventListener('click', (ev) => {
+        if (ev.pointerType === 'mouse') return;
+        const g = t1Node(ev);
+        pickT1(g && g.getAttribute('aria-pressed') !== 'true' ? g : null, false);
+        if (!t1On()) return;
+        $('t1-detail').scrollTop = 0;
+        // keep the tapped node above the sheet
+        const over = g.getBoundingClientRect().bottom + 12 - $('t1-detail').getBoundingClientRect().top;
+        if (over > 0) window.scrollBy({ top: over, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    });
+    $('t1-detail').addEventListener('click', (ev) => { if (ev.target.closest('.t1-x')) pickT1(null, false); });
+    new IntersectionObserver(([e]) => { if (!e.isIntersecting && !t1.float && t1On()) pickT1(null, false); }).observe($('t1-view'));
+    $('t1-view').addEventListener('focusin', (ev) => { const g = t1Node(ev); if (g && g.matches(':focus-visible')) pickT1(g, true); });
+    $('t1-view').addEventListener('focusout', () => { if (t1.float) pickT1(null, true); });
+    $('t1-view').addEventListener('keydown', (ev) => {
+        const g = t1Node(ev);
+        if (g && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); pickT1(g, true); }
+    });
+    document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && t1On()) pickT1(null, t1.float); });
+    document.addEventListener('pointerdown', (ev) => { if (t1On() && !ev.target.closest('#t1')) pickT1(null, t1.float); });
+    window.addEventListener('scroll', () => { if (t1.float) placeT1(); }, { passive: true });
+
     // ------------------------------------------------------------ RIS chart
     let scale = 'linear';
     function drawRis() {
@@ -280,6 +452,7 @@
             drawStatus();
             drawMap();
             drawTable();
+            drawTier1();
             drawRis();
         } catch (e) {
             $('bgp-status').textContent = '';
@@ -299,9 +472,10 @@
         if (cd) cd.textContent = loading || left === null ? 'refreshing…' : left <= 0 ? 'refresh paused (tab hidden)' : `refreshing in ${left} s`;
         const ag = $('bgp-ago');
         if (ag && feed) ag.textContent = ago(feed.measured || feed.generated);
+        if (feed) agoT1();
     }
     let rt;
-    window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { drawMap(); drawRis(); }, 150); });
+    window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { drawMap(); if (feed) drawTier1($('t1-view').clientWidth !== t1.w); drawRis(); }, 150); });
     window.addEventListener('DOMContentLoaded', () => {
         load().finally(() => { nextAt = Date.now() + POLL; tick(); });
         setInterval(tick, 1000);

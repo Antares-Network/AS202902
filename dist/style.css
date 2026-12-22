@@ -284,6 +284,23 @@
             }
         }
 
+        /* Long names and addresses wrap instead of widening the table */
+        td code {
+            overflow-wrap: anywhere;
+        }
+
+        @media (max-width: 480px) {
+            body {
+                padding: 10px;
+            }
+        }
+
+        @media (max-width: 360px) {
+            td a {
+                overflow-wrap: anywhere;
+            }
+        }
+
         /* ---- BGP page: live links + RIS updates ---- */
         .table-scroll {
             overflow-x: auto;
@@ -543,7 +560,8 @@
         .bgp-tip {
             position: fixed;
             z-index: 1001;
-            max-width: 340px;
+            box-sizing: border-box;
+            max-width: min(340px, calc(100vw - 16px));
             background: white;
             color: #333;
             border: 1px solid #ecf0f1;
@@ -724,3 +742,62 @@
         .tip-grid .sess { margin: 0; }
 
         .bgp-legend .legend-note { flex-basis: 100%; }
+
+        /* ---- tier 1 paths ---- */
+        .t1-path { display: flex; align-items: center; justify-content: space-between; gap: 6px 16px; padding: 3px 0; }
+        .t1-n { flex: none; color: #6b7778; font-size: 0.85rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+        body.dark-mode .t1-n { color: #a7b1b2; }
+        .t1-chain { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 0; min-width: 0; }
+        .t1-chain li { display: flex; align-items: center; }
+        .t1-chain li + li::before { content: ""; flex: none; width: 12px; height: 2px; background: #95a5a6; }
+        .t1-chain span { padding: 1px 8px; border: 1.5px solid #95a5a6; border-radius: 6px; font-size: 0.85rem; overflow-wrap: anywhere; line-height: 1.35; }
+        .t1-chain small { display: block; font-size: 0.75rem; font-weight: 400; color: #6b7778; }
+        body.dark-mode .t1-chain small { color: #a7b1b2; }
+        .t1-detail.many small { display: none; }
+        .t1-chain .end span { border-color: #2f6fd6; font-weight: 600; }
+        body.dark-mode .t1-chain .end span { border-color: #6a9cf0; }
+        .t1-map, .t1-detail { padding: 12px 15px; border-radius: 6px; background: #f8f9fa; }
+        body.dark-mode .t1-map, body.dark-mode .t1-detail { background: #1a1a1a; }
+        /* touch: bottom sheet */
+        .t1-detail { position: fixed; z-index: 1001; left: 0; right: 0; bottom: 0; max-width: 640px; max-height: 40vh; margin: 0 auto; padding: 0 16px max(12px, env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; border: 1px solid #d5dadb; border-bottom: 0; border-radius: 12px 12px 0 0; box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.2); }
+        .t1-sh { position: sticky; top: 0; display: flex; align-items: baseline; gap: 8px; padding: 10px 0 6px; background: inherit; }
+        .t1-x { align-self: center; width: 44px; height: 44px; margin: -8px -14px -8px auto; border: 0; background: none; color: inherit; cursor: pointer; }
+        .t1-x path { stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+        .t1-x:focus-visible { outline: 2px solid #2f6fd6; outline-offset: -6px; }
+        .t1-rows { list-style: none; }
+        .t1-rows li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px solid #e3e7e8; font-size: 0.9rem; line-height: 1.4; }
+        .t1-rows li > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+        .t1-rows i { font-style: normal; color: #7f8c8d; }
+        body.dark-mode .t1-rows li { border-top-color: #383838; }
+        .t1-ago { text-align: right; font-size: 0.8rem; color: #6b7778; font-variant-numeric: tabular-nums; }
+        body.dark-mode .t1-ago { color: #a7b1b2; }
+        body.dark-mode .t1-detail, body.dark-mode .t1-detail.float { border-color: #444; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); }
+        .t1-detail.float { right: auto; bottom: auto; padding: 12px 15px; border-bottom: 1px solid #d5dadb; border-radius: 6px; z-index: 1001; width: max-content; max-width: min(860px, calc(100vw - 16px)); max-height: calc(100vh - 16px); margin: 0; overflow: hidden; pointer-events: none; }
+        #t1-unseen { margin-top: 10px; }
+        #t1-unseen:empty { display: none; }
+        .t1-map svg { display: block; }
+        .t1-line { fill: none; stroke: #95a5a6; stroke-width: 1.8; transition: opacity 0.15s; }
+        .t1-line.via { stroke-dasharray: 5 5; }
+        .t1-map.sel .t1-line { opacity: 0.2; }
+        .t1-map.sel .t1-line.on { opacity: 1; stroke: #ff3505; stroke-width: 2.5; }
+        .t1-node { transition: opacity 0.15s; }
+        .t1-node[role] { cursor: pointer; outline: none; }
+        .t1-node rect { fill: white; stroke: #7f8c8d; stroke-width: 1.8; }
+        body.dark-mode .t1-node rect { fill: #2d2d2d; stroke: #95a5a6; }
+        .t1-node.own rect, body.dark-mode .t1-node.own rect { stroke: #ff3505; stroke-width: 2.5; }
+        .t1-node.end rect { stroke: #2f6fd6; }
+        body.dark-mode .t1-node.end rect { stroke: #6a9cf0; }
+        .t1-node:focus-visible rect { stroke-width: 4; }
+        .t1-node[aria-pressed="true"] rect { stroke-width: 3.5; }
+        .t1-map.sel .t1-node:not(.on) { opacity: 0.35; }
+        .t1-node .name { font-size: 12px; font-weight: 600; fill: #2c3e50; }
+        .t1-node .sub { font-size: 10px; fill: #6b7778; }
+        body.dark-mode .t1-node .name { fill: #e0e0e0; }
+        body.dark-mode .t1-node .sub { fill: #a7b1b2; }
+        .ln { display: inline-block; width: 22px; border-top: 2px solid #95a5a6; vertical-align: middle; margin-right: 6px; }
+        .ln.via { border-top-style: dashed; }
+
+        @media (prefers-reduced-motion: reduce) { .t1-line, .t1-node { transition: none; } }
+        @media (max-width: 600px) {
+            .t1-map { padding: 10px 8px; }
+        }
