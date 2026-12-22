@@ -348,12 +348,20 @@
     }
     const t1Node = (ev) => ev.target.closest('.t1-node[role]');
     const t1On = () => t1.up !== null || t1.asn !== null;
-    $('t1-view').addEventListener('pointerover', (ev) => { if (ev.pointerType === 'mouse') pickT1(t1Node(ev), true); });
-    $('t1-view').addEventListener('pointerleave', (ev) => { if (ev.pointerType === 'mouse') pickT1(null, true); });
+    // iOS Safari labels events after a tap 'mouse' (WebKit bugs 282988, 214609); pointerdown has the real type
+    const canHover = matchMedia('(hover: hover)');
+    const hovers = (ev) => ev.pointerType === 'mouse' && canHover.matches;
+    let downType = '';
+    $('t1-view').addEventListener('pointerdown', (ev) => { downType = ev.pointerType; });
+    $('t1-view').addEventListener('pointerover', (ev) => { if (hovers(ev)) pickT1(t1Node(ev), true); });
+    $('t1-view').addEventListener('pointerleave', (ev) => { if (hovers(ev)) pickT1(null, true); });
     $('t1-view').addEventListener('click', (ev) => {
-        if (ev.pointerType === 'mouse') return;
+        const type = downType;
+        downType = '';
+        if (type === 'mouse' && canHover.matches) return;
         const g = t1Node(ev);
-        pickT1(g && g.getAttribute('aria-pressed') !== 'true' ? g : null, false);
+        // second tap closes; a hover box from the same tap does not count as the first
+        pickT1(g && (t1.float || g.getAttribute('aria-pressed') !== 'true') ? g : null, false);
         if (!t1On()) return;
         $('t1-detail').scrollTop = 0;
         // keep the tapped node above the sheet
